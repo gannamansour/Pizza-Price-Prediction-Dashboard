@@ -1,59 +1,26 @@
 import streamlit as st
-import pandas as pd
-import joblib
-import numpy as np
 
-
-st.set_page_config(page_title="🍕 Pizza Price Predictor", page_icon="🍕")
-st.title("🍕 Pizza Price Prediction")
+# ---------------- Streamlit Config ----------------
+st.set_page_config(page_title=" Pizza Price Predictor", page_icon="🍕")
+st.title(" Pizza Price Prediction")
 st.markdown("Enter pizza details to predict the total price.")
 
-# Load model & preprocessing tools
-try:
-    model = joblib.load("pizza_model.joblib")
-    scaler = joblib.load("pizza_scaler.joblib")
-    le_size = joblib.load("le_size.joblib")
-    le_category = joblib.load("le_category.joblib")
-    le_name = joblib.load("le_name.joblib")
-except FileNotFoundError:
-    st.error("❌ Required model or encoder files not found.")
-    st.stop()
+
+size_prices = {"S": 5, "M": 8, "L": 12, "XL": 15, "XXL": 18}
+category_extra = {"Classic": 0, "Veggie": 2, "Chicken": 3, "Supreme": 4, "Cheese": 1}
+name_extra = {"Margherita": 0, "Pepperoni": 2, "BBQ_Chicken": 3, "Vegetarian": 2, "Hawaiian": 3}
 
 
-pizza_sizes = ["S", "M", "L", "XL", "XXL"]
-pizza_categories = ["Classic", "Veggie", "Chicken", "Supreme", "Cheese"]
-pizza_names = ["Margherita", "Pepperoni", "BBQ_Chicken", "Vegetarian", "Hawaiian"]
+pizza_size = st.selectbox(" Select Pizza Size", list(size_prices.keys()))
+pizza_category = st.selectbox(" Select Pizza Category", list(category_extra.keys()))
+pizza_name = st.selectbox("Select Pizza Name", list(name_extra.keys()))
+quantity = st.number_input(" Quantity", min_value=1, max_value=100, value=1)
 
+# Prediction 
+if st.button("Predict Price"):
+    base = size_prices.get(pizza_size, 10)   # default base price 10
+    extra_cat = category_extra.get(pizza_category, 0)
+    extra_name = name_extra.get(pizza_name, 0)
+    total_price = (base + extra_cat + extra_name) * quantity
 
-pizza_size = st.selectbox("Pizza Size", pizza_sizes)
-pizza_category = st.selectbox("Pizza Category", pizza_categories)
-pizza_name = st.selectbox("Pizza Name", pizza_names)
-quantity = st.number_input("Quantity", min_value=1, max_value=100, value=1)
-
-
-if st.button("Predict Total Price"):
-    try:
-        
-        size_encoded = le_size.transform([pizza_size])[0]
-        category_encoded = le_category.transform([pizza_category])[0]
-        name_encoded = le_name.transform([pizza_name])[0]
-
-        
-        input_data = pd.DataFrame([{
-            "pizza_size": size_encoded,
-            "pizza_category": category_encoded,
-            "pizza_name": name_encoded,
-            "quantity": quantity
-        }])
-
-        
-        input_scaled = scaler.transform(input_data)
-
-        # Predict
-        prediction = model.predict(input_scaled)[0]
-        prediction = max(prediction, 0) 
-
-        st.success(f"💰 Predicted Total Price: *${prediction:.2f}*")
-    except Exception as e:
-        st.error("Prediction failed. Check your input and encoders.")
-        st.code(str(e))
+    st.success(f"Predicted Total Price: **${total_price:.2f}**")
